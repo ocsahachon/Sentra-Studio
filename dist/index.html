@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="th">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Sentra Studio</title>
+  <link rel="stylesheet" href="/style.css" />
+  <header inert>
+    <div class="logo">◩</div>
+    <strong>Sentra <i>Studio</i></strong
+    ><select class="push" id="projects" aria-label="โครงการ"></select
+    ><button onclick="brief(true)">
+      ＋ <span class="wide">โปรเจกต์ใหม่</span></button
+    ><button onclick="settings()">⚙ <span class="wide">การเชื่อมต่อ</span></button>
+  </header>
+  <nav inert>
+    <button onclick="dashboard()">ภาพรวมโปรเจกต์</button
+    ><button onclick="brief(false)">บรีฟและ DNA</button
+    ><button onclick="assistant('ค้นคว้า')">รีเสิร์ช</button
+    ><button onclick="scriptView()">บทพากย์</button
+    ><button
+      class="active"
+      onclick="document.querySelector('.track').scrollIntoView()"
+    >
+      สตอรี่บอร์ด</button
+    ><button onclick="voice()">เสียงพากย์</button
+    ><button onclick="library()">คลังสื่อ</button
+    ><button onclick="flow()">Google Flow ↗</button>
+  </nav>
+  <p id="dbstate">กำลังโหลด JSON จากเครื่อง…</p>
+  <main inert>
+    <div class="row wrap">
+      <h1 id="title"></h1>
+      <button class="push" onclick="backup()">↓ JSON</button
+      ><button class="primary" onclick="assistant('วางแผน')">
+        ✦ AI Producer
+      </button>
+    </div>
+    <div class="grid">
+      <section class="panel">
+        <figure id="screen"></figure>
+        <div class="row tools">
+          <button id="play" onclick="toggle()">▶</button
+          ><small id="time"></small
+          ><input
+            id="bar"
+            type="range"
+            min="0"
+            value="0"
+            aria-label="เวลา"
+          /><button onclick="voice()">♫ พากย์</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="row">
+          <h2 id="shot"></h2>
+          <span class="push tag" id="phase"></span>
+        </div>
+        <div class="row">
+          <input id="name" aria-label="ชื่อฉาก" /><input
+            id="duration"
+            type="number"
+            min="1"
+            max="600"
+            style="width: 78px"
+            aria-label="วินาที"
+          />วิ
+        </div>
+        <label>บทพากย์</label><textarea rows="3" id="line"></textarea
+        ><label>คำสั่งภาพสำหรับ Google Flow</label
+        ><textarea rows="4" id="prompt"></textarea>
+        <div class="row tools wrap">
+          <button onclick="copyText()">คัดลอก</button
+          ><button onclick="assistant('แก้ฉาก')">✦ ปรับฉาก</button
+          ><button class="push primary" onclick="flow()">ส่งไป Flow ↗</button>
+        </div>
+      </section>
+    </div>
+    <div class="row" style="margin-bottom: 10px">
+      <h2>ลำดับภาพ</h2>
+      <small id="count"></small
+      ><button class="tag" id="ready" onclick="library()"></button
+      ><button class="push" onclick="move(-1)">←</button
+      ><button onclick="move(1)">→</button
+      ><button onclick="add()">＋ ฉาก</button
+      ><button onclick="removeShot()">ลบ</button>
+    </div>
+    <div class="track" id="track"></div>
+    <footer>
+      <small id="status"></small
+      ><small class="push"><span id="saved">JSON</span></small
+      ><button onclick="document.querySelector('#restore').click()">
+        นำเข้า JSON</button
+      ><input type="file" hidden id="restore" accept=".json" />
+    </footer>
+  </main>
+  <dialog id="modal">
+    <div class="row">
+      <h2 id="heading"></h2>
+      <button class="push" onclick="el('modal').close()">✕</button>
+    </div>
+    <div id="content"></div>
+  </dialog>
+  <div id="note" hidden></div>
+  <script src="app.js"></script>
+</html>
