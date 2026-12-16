@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "index": 0,
+  "budget": 1000,
+  "spent": 0,
+  "projects": [
+    {
+      "title": "ทำไมพัดลม CPU ถึงมี 4 สาย?",
+      "dna": "เข้าใจหลักการ คิดแบบวิศวกร ลงมือสร้าง ดัดแปลง และปลดล็อกความสามารถใหม่ ๆ • Curiosity → Discover → Understand → Apply → Unlock",
+      "brief": "คลิปสั้น 45 วินาที สำหรับคนชอบทดลอง เปิดด้วยคำถาม เฉลยด้วยภาพจริง",
+      "shots": [
+        {
+          "name": "Curiosity",
+          "duration": 4,
+          "line": "ถ้าใช้ไฟแค่สองสาย แล้วอีกสองสายมีไว้ทำอะไร?",
+          "prompt": "Macro dolly toward a black four-wire PC cooling fan on a teal studio bench, orange rim light, reveal all four wires.",
+          "art": 0
+        },
+        {
+          "name": "Discover",
+          "duration": 7,
+          "line": "ลองมองที่หัวต่อ สองสายแรกคือกราวด์กับไฟเลี้ยง",
+          "prompt": "Close up of a standard four-pin PWM fan connector. Rack focus to its four contacts.",
+          "art": 1
+        },
+        {
+          "name": "Understand",
+          "duration": 11,
+          "line": "สายที่สามส่งสัญญาณกลับ ให้เมนบอร์ดคำนวณว่าพัดลมหมุนกี่รอบต่อนาที",
+          "prompt": "Track a rotating fan hub, reveal a real oscilloscope beside it. Leave space for a measured tachometer trace overlay.",
+          "art": 2
+        },
+        {
+          "name": "Apply",
+          "duration": 13,
+          "line": "ส่วนสายที่สี่รับสัญญาณ PWM ลองปรับสัดส่วนเวลาที่สัญญาณเปิด แล้วสังเกตรอบพัดลม",
+          "prompt": "Locked shot of a PWM fan speed test, changing rotation speed, steady lighting. Leave room for a graph.",
+          "art": 3
+        },
+        {
+          "name": "Unlock",
+          "duration": 10,
+          "line": "จำง่าย ๆ สายหนึ่งบอกรอบ อีกสายสั่งรอบ แล้วถ้าถอดสายสั่งรอบ พัดลมรุ่นนี้จะทำยังไง?",
+          "prompt": "Return to the opening angle with all four wires visible. Loop into the first frame.",
+          "art": 4
+        }
+      ],
+      "id": "demo-fan"
+    }
+  ]
+}
