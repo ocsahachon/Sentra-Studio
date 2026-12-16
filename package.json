@@ -1,0 +1,21 @@
+{
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "test": "node test.mjs",
+    "check:mcp": "node check-mcp.mjs"
+  },
+  "optionalDependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "chrome-devtools-mcp": "latest"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3"
+  },
+  "name": "sentra-studio",
+  "version": "0.1.1",
+  "engines": {
+    "node": ">=22.16.0"
+  }
+}
