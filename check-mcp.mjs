@@ -1,32 +1,8 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-const pkg = JSON.parse(
-  await readFile(
-    new URL("./node_modules/chrome-devtools-mcp/package.json", import.meta.url),
-    "utf8",
-  ),
-);
-const file = fileURLToPath(
-  new URL(
-    "./node_modules/chrome-devtools-mcp/" + pkg.bin["chrome-devtools-mcp"],
-    import.meta.url,
-  ),
-);
-const c = new Client({ name: "sentra-check", version: "0.1.0" });
+import { openChromeMcp } from "./chrome-mcp.mjs";
+import { flowControls, flowPages } from "./flow.mjs";
+
+const c = await openChromeMcp("sentra-check");
 try {
-  await c.connect(
-    new StdioClientTransport({
-      command: process.execPath,
-      args: [
-        file,
-        "--no-performance-crux",
-        "--no-usage-statistics",
-        "--browserUrl=http://127.0.0.1:9222",
-      ],
-    }),
-  );
   const { tools } = await c.listTools();
   for (const name of [
     "list_pages",
@@ -38,6 +14,37 @@ try {
     const tool = tools.find((t) => t.name === name);
     if (!tool) throw Error("Missing " + name);
     console.log(name, tool.inputSchema.required);
+  }
+  if (process.argv.includes("--flow")) {
+    const call = async (name, args = {}) => {
+      const result = await c.callTool({ name, arguments: args }, undefined, {
+        timeout: 45000,
+      });
+      if (result.isError)
+        throw Error(result.content.map((part) => part.text).join("\n"));
+      return result;
+    };
+    const projects = flowPages(await call("list_pages"));
+    if (!projects.length) throw Error("Open a Google Flow project in Chrome");
+    let found = false;
+    for (const project of projects) {
+      await call("select_page", { pageId: project.id });
+      const snapshot = await call("take_snapshot", { pageId: project.id });
+      const { fields, actions } = flowControls(
+        snapshot.content.map((part) => part.text).join("\n"),
+      );
+      console.log(
+        "Flow project",
+        project.id,
+        "· Prompt fields:",
+        fields.length,
+        "· Enabled actions:",
+        actions.length,
+      );
+      if (fields.length) found = true;
+    }
+    if (!found)
+      throw Error("Open the project grid or a collection to show the prompt");
   }
 } finally {
   await c.close();

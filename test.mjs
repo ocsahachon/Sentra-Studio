@@ -5,6 +5,48 @@ import { once } from "node:events";
 import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { flowControls, flowPages } from "./flow.mjs";
+import { narrationStyle } from "./narration-style.mjs";
+
+const reading = { text: "ทำไมติด? ไฟติดแล้ว", pauses: [{ cue: "ไฟติดแล้ว", duration: 0.32 }],
+  delivery: [{ cue: "ไฟติดแล้ว", tone: "reveal", emphasis: "ติด" }] };
+const direction = narrationStyle(reading, "Thai");
+assert.match(direction, /natural conversational pace/);
+assert.match(direction, /"ไฟติดแล้ว", pause for approximately 0\.32 seconds/);
+assert.match(direction, /"ติด" one clear spoken stress/);
+assert.match(narrationStyle({ ...reading, profile: "handsOn" }, "Thai"), /technician at a workbench/);
+assert.throws(() => narrationStyle({ ...reading, delivery: [{ cue: "ไฟติดแล้ว", emphasis: "สว่าง" }] }, "Thai"), /ไม่ตรงกับบทพากย์/);
+
+const flowUrl = "https://flow.google.com/u/3/project/abc/collection/def";
+const legacyFlowUrl = "https://labs.google/fx/th/tools/flow/project/abc";
+const pages = flowPages({
+  content: [{
+    text: [
+      "## Pages",
+      "1: Google Flow (https://flow.google.com/) [selected]",
+      "2: CPU Fan (" + flowUrl + ")",
+      "3: " + legacyFlowUrl,
+      "4: Google Flow (https://flow.google.com.example.com/project/abc)",
+    ].join("\n"),
+  }],
+});
+assert.deepEqual(pages.map(({ id, url }) => [id, url]), [[2, flowUrl], [3, legacyFlowUrl]]);
+assert.deepEqual(flowControls([
+  'uid=1_1 textbox "ข้อความที่แก้ไขได้" value="CPU Fan"',
+  'uid=1_2 textbox "คุณต้องการสร้างอะไร" value="disabled motor"',
+  'uid=1_3 button "เริ่มสร้าง" disabled',
+  'uid=1_4 button "สร้างคอลเล็กชัน"',
+  'uid=1_5 button "เริ่มสร้าง"',
+  'uid=1_6 button "ดาวน์โหลดสื่อ"',
+].join("\n")), {
+  fields: [{ uid: "1_2", label: "คุณต้องการสร้างอะไร" }],
+  actions: [
+    { uid: "1_5", label: "เริ่มสร้าง", download: false },
+    { uid: "1_6", label: "ดาวน์โหลดสื่อ", download: true },
+  ],
+});
+console.log("PASS Flow project URLs, prompt composer and enabled controls");
+
 const dir = await mkdtemp(join(tmpdir(), "sentra-"));
 const mock = http
   .createServer(async (req, res) => {
@@ -64,7 +106,7 @@ try {
       body: JSON.stringify(b),
     });
   const workspace = () => fetch(url + "/api/workspace").then((r) => r.json());
-  for (const f of ["/", "/style.css", "/app.js"])
+  for (const f of ["/", "/style.css", "/story.js", "/app.js"])
     assert.ok((await fetch(url + f)).ok);
   const w = await workspace();
   w.data.projects[0].title = "ทดสอบ";
@@ -76,6 +118,13 @@ try {
     "ทดสอบ",
   );
   console.log("PASS JSON persist, backup, revision conflict");
+  const invalidTiming = await workspace();
+  const shot = invalidTiming.data.projects[0].shots[0];
+  shot.beats = [{ phase: "Curiosity", at: shot.duration, cue: "", visual: "Reveal" }];
+  assert.equal((await post("save", invalidTiming)).status, 400);
+  shot.beats[0].at = 0.333;
+  shot.beats[0].pauseBefore = { duration: 0.334, reason: "Reread" };
+  assert.equal((await post("save", invalidTiming)).status, 400);
   const { models } = await (
     await post("models", { provider: "9router" })
   ).json();

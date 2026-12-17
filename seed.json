@@ -6,7 +6,7 @@
   "projects": [
     {
       "title": "ทำไมพัดลม CPU ถึงมี 4 สาย?",
-      "dna": "เข้าใจหลักการ คิดแบบวิศวกร ลงมือสร้าง ดัดแปลง และปลดล็อกความสามารถใหม่ ๆ • Curiosity → Discover → Understand → Apply → Unlock",
+      "dna": "เข้าใจหลักการ คิดแบบวิศวกร ลงมือสร้าง ดัดแปลง และปลดล็อกความสามารถใหม่ ๆ\nCuriosity → Discover → Understand → Apply → Reinvent → Unlock\nใช้แม่แบบ 60 วินาทีแล้วปรับเวลาตามความยาวของคลิป\nCuriosity (0–3 วินาที) เปิดด้วยคำถามที่ชวนสงสัย\nDiscover (3–10 วินาที) พาไปเห็นชิ้นส่วนหรือสิ่งที่ซ่อนอยู่\nUnderstand (10–25 วินาที) ใช้ภาพอธิบายหลักการและเหตุผล\nApply (25–38 วินาที) ทดลองให้เห็นผลจริง\nReinvent (38–53 วินาที) ดัดแปลงหรือนำไปใช้กับโจทย์ใหม่\nUnlock (53–60 วินาที) สรุปสิ่งใหม่ที่ผู้ชมลงมือทำได้\nรองรับบทพากย์ภาษาไทย อังกฤษ ลาว และเวียดนาม ใช้ภาพสตอรี่บอร์ดชุดเดียวกันได้",
       "brief": "คลิปสั้น 45 วินาที สำหรับคนชอบทดลอง เปิดด้วยคำถาม เฉลยด้วยภาพจริง",
       "shots": [
         {
@@ -32,15 +32,22 @@
         },
         {
           "name": "Apply",
-          "duration": 13,
+          "duration": 9,
           "line": "ส่วนสายที่สี่รับสัญญาณ PWM ลองปรับสัดส่วนเวลาที่สัญญาณเปิด แล้วสังเกตรอบพัดลม",
           "prompt": "Locked shot of a PWM fan speed test, changing rotation speed, steady lighting. Leave room for a graph.",
           "art": 3
         },
         {
+          "name": "Reinvent",
+          "duration": 8,
+          "line": "ลองต่อเซนเซอร์อุณหภูมิเข้ากับ ESP32 แล้วใช้ PWM ปรับความเร็วพัดลมตามความร้อน",
+          "prompt": "Overhead shot of the same four-wire CPU fan beside an ESP32 and a temperature sensor on the teal workbench. A hand brings a warm object near the sensor and the fan speeds up. No text or wiring diagram.",
+          "art": 3
+        },
+        {
           "name": "Unlock",
-          "duration": 10,
-          "line": "จำง่าย ๆ สายหนึ่งบอกรอบ อีกสายสั่งรอบ แล้วถ้าถอดสายสั่งรอบ พัดลมรุ่นนี้จะทำยังไง?",
+          "duration": 6,
+          "line": "สายหนึ่งบอกรอบ อีกสายสั่งรอบ เท่านี้พัดลมเก่าก็ระบายความร้อนอัตโนมัติได้แล้ว",
           "prompt": "Return to the opening angle with all four wires visible. Loop into the first frame.",
           "art": 4
         }

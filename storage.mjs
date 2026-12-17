@@ -12,6 +12,8 @@ import { pipeline } from "node:stream/promises";
 import { randomUUID, createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import "./dist/story.js";
+const story = globalThis.SentraStory;
 export const root = resolve(
   process.env.DATA_DIR || fileURLToPath(new URL("./data", import.meta.url)),
 );
@@ -62,14 +64,23 @@ function validate(data) {
       "Invalid project",
     );
     ids.add(p.id);
+    if (p.targetDuration != null)
+      assert(story.validTime(p.targetDuration, 0.001, 120000), "Invalid target duration");
+    if (p.narration)
+      assert(validPath(p.narration) && /\/audio\/[a-f0-9-]{36}\.(wav|mp3)$/.test(p.narration), "Invalid narration");
+    if (p.editions != null) {
+      assert(typeof p.editions === "object" && !Array.isArray(p.editions), "Invalid language editions");
+      const editions = Object.entries(p.editions);
+      assert(editions.every(([language, id]) => Object.hasOwn(story.outputLanguages, language) && idOk(id)) &&
+        new Set(editions.map(([, id]) => id)).size === editions.length, "Invalid language editions");
+    }
     for (const s of p.shots) {
       assert(
-        [s.line, s.name, s.prompt].every((x) => typeof x === "string") &&
-          Number.isInteger(s.duration) &&
-          s.duration >= 1 &&
-          s.duration <= 600,
+        s && [s.line, s.name, s.prompt].every((x) => typeof x === "string"),
         "Invalid shot",
       );
+      const issue = story.timingIssue(s);
+      assert(!issue, issue);
       if (s.asset) assert(validPath(s.asset), "Invalid asset");
     }
   }
@@ -106,6 +117,10 @@ function validPath(path) {
     ) &&
     Object.hasOwn(types, path.split(".").pop())
   );
+}
+export function mediaFile(path, kind) {
+  assert(validPath(path) && path.split("/")[1] === kind, "ไฟล์สื่อไม่ถูกชนิด");
+  return join(media, path);
 }
 export async function upload(req, project, filename, expectedHash) {
   assert(

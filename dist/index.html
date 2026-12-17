@@ -23,6 +23,7 @@
       onclick="document.querySelector('.track').scrollIntoView()"
     >
       สตอรี่บอร์ด</button
+    ><button onclick="storyView()">จังหวะเรื่อง</button
     ><button onclick="voice()">เสียงพากย์</button
     ><button onclick="library()">คลังสื่อ</button
     ><button onclick="flow()">Google Flow ↗</button>
@@ -32,6 +33,7 @@
     <div class="row wrap">
       <h1 id="title"></h1>
       <button class="push" onclick="backup()">↓ JSON</button
+      ><button onclick="exportDialog()">ส่งออก MP4</button
       ><button class="primary" onclick="assistant('วางแผน')">
         ✦ AI Producer
       </button>
@@ -46,10 +48,13 @@
             id="bar"
             type="range"
             min="0"
+            step="0.001"
             value="0"
             aria-label="เวลา"
           /><button onclick="voice()">♫ พากย์</button>
         </div>
+        <audio id="timelineAudio" preload="metadata" hidden></audio>
+        <small id="timelineVoice" hidden></small>
       </section>
       <section class="panel">
         <div class="row">
@@ -60,7 +65,8 @@
           <input id="name" aria-label="ชื่อฉาก" /><input
             id="duration"
             type="number"
-            min="1"
+            min="0.001"
+            step="0.001"
             max="600"
             style="width: 78px"
             aria-label="วินาที"
@@ -69,6 +75,11 @@
         <label>บทพากย์</label><textarea rows="3" id="line"></textarea
         ><label>คำสั่งภาพสำหรับ Google Flow</label
         ><textarea rows="4" id="prompt"></textarea>
+        <div class="row tools wrap">
+          <button onclick="editBeats()">แก้จังหวะภาพและเสียง</button>
+          <small id="shotBeats"></small>
+        </div>
+        <p id="beatCue" class="cue-note" hidden></p>
         <div class="row tools wrap">
           <button onclick="copyText()">คัดลอก</button
           ><button onclick="assistant('แก้ฉาก')">✦ ปรับฉาก</button
@@ -102,5 +113,6 @@
     <div id="content"></div>
   </dialog>
   <div id="note" hidden></div>
-  <script src="app.js"></script>
+  <script src="/story.js"></script>
+  <script src="/app.js"></script>
 </html>

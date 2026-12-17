@@ -1,135 +1,24 @@
 import { inbox } from "./inbox.mjs";
-import { fileURLToPath } from "node:url";
+import { flow } from "./flow.mjs";
 import * as storage from "./storage.mjs";
 import { gateway } from "./gateway.mjs";
+import { narrationStyle } from "./narration-style.mjs";
+import { exportVideo } from "./export.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 const env = process.env,
   port = Number(env.PORT || 4781),
   host = "127.0.0.1:" + port;
-let client,
-  actions = [],
-  fields = [],
-  page,
-  busy = false;
+const ttsProvider = env.TTS_PROVIDER === "gemini" ? "gemini" : "cloud";
+const geminiTtsModel = env.GEMINI_TTS_MODEL?.trim() || "gemini-3.8-flash-lite-tts";
+const narrationLanguages = {
+  "th-TH": "Thai",
+  "lo-LA": "Lao",
+  "vi-VN": "Vietnamese",
+  "en-US": "English",
+};
 function check(ok, m) {
   if (!ok) throw Error(m);
-}
-async function tool(name, args = {}) {
-  if (!client) {
-    check(env.ENABLE_MCP === "1", "เปิด ENABLE_MCP และติดตั้ง dependencies ก่อน");
-    const { Client } =
-      await import("@modelcontextprotocol/sdk/client/index.js");
-    const { StdioClientTransport } =
-      await import("@modelcontextprotocol/sdk/client/stdio.js");
-    const c = new Client({ name: "sentra", version: "0.1.0" });
-    await c.connect(
-      new StdioClientTransport({
-        command: process.execPath,
-        args: [
-          fileURLToPath(
-            new URL(
-              "node_modules/chrome-devtools-mcp/" +
-                JSON.parse(
-                  await readFile(
-                    new URL(
-                      "node_modules/chrome-devtools-mcp/package.json",
-                      import.meta.url,
-                    ),
-                    "utf8",
-                  ),
-                ).bin["chrome-devtools-mcp"],
-              import.meta.url,
-            ),
-          ),
-          "--no-performance-crux",
-          "--no-usage-statistics",
-          "--browserUrl=http://127.0.0.1:9222",
-        ],
-      }),
-    );
-    client = c;
-  }
-  const result = await client.callTool({ name, arguments: args });
-  check(!result.isError, "Chrome MCP ทำงานไม่สำเร็จ ตรวจ Chrome แล้วค้นหาใหม่");
-  if (name === "list_pages" && Array.isArray(result.structuredContent?.pages))
-    return result.structuredContent.pages
-      .map((p) => p.id + ": " + p.url)
-      .join("\n");
-  return result.content.map((x) => x.text).join("\n");
-}
-async function flow(path, b) {
-  check(!busy, "MCP กำลังทำงาน");
-  busy = true;
-  try {
-    const pages = (await tool("list_pages"))
-      .split("\n")
-      .map((l) =>
-        l.match(
-          /^\s*(\d+):\s+(?:.*\()?(https:\/\/labs\.google\/fx\/(?:[\w-]+\/)?tools\/flow(?:[\/?#][^\s)]*)?)\)?(?:\s|$)/,
-        ),
-      )
-      .filter(Boolean);
-    check(
-      pages.length === 1,
-      "เปิดโปรเจกต์ Google Flow เพียงแท็บเดียวใน Chrome พอร์ต 9222",
-    );
-    let [, id, url] = pages[0];
-    if (path === "/api/actions") {
-      actions = [];
-      page = id + url;
-      await tool("select_page", { pageId: +id });
-      const snap = await tool("take_snapshot", { pageId: +id });
-      actions = snap
-        .split("\n")
-        .map((l) =>
-          l.match(
-            /^\s*uid=([\w-]+)\s+(button\s+"(?:generate|create|สร้าง|ดาวน์โหลด|download)[^"]*")/i,
-          ),
-        )
-        .filter(Boolean)
-        .map((m) => ({ uid: m[1], label: m[2].slice(0, 100) }));
-      return { fields: actions };
-    }
-    if (path === "/api/click") {
-      check(
-        page === id + url &&
-          actions.some((a) => a.uid === b.uid) &&
-          b.confirm === true,
-        "เลือกปุ่มใหม่",
-      );
-      actions = [];
-      fields = [];
-      await tool("select_page", { pageId: +id });
-      await tool("click", { pageId: +id, uid: b.uid });
-      return { ok: true };
-    }
-    if (path === "/api/inspect") {
-      actions = [];
-      fields = [];
-      page = id + url;
-      await tool("select_page", { pageId: +id });
-      let snap = await tool("take_snapshot", { pageId: +id });
-      fields = snap
-        .split("\n")
-        .map((l) => l.match(/^\s*uid=([\w-]+)\s+(textbox\b.*)/i))
-        .filter(Boolean)
-        .map((m) => ({ uid: m[1], label: m[2].slice(0, 90) }));
-      return { fields };
-    }
-    check(
-      page === id + url &&
-        fields.some((f) => f.uid === b.uid) &&
-        b.value?.trim(),
-      "ค้นหาช่องข้อความใหม่ก่อนกรอก",
-    );
-    fields = [];
-    await tool("select_page", { pageId: +id });
-    await tool("fill", { pageId: +id, uid: b.uid, value: b.value });
-    return { ok: true };
-  } finally {
-    busy = false;
-  }
 }
 async function post(url, body, headers) {
   const r = await fetch(url, {
@@ -139,6 +28,8 @@ async function post(url, body, headers) {
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
+  if (r.status === 429)
+    throw Error("บริการพากย์เสียงถึงโควตา (HTTP 429) · รอแล้วลองใหม่ หรือเลือกไฟล์ WAV/MP3 จากคลังสื่อและกดใช้เป็นเสียงไทม์ไลน์");
   check(r.ok, "ปลายทางตอบ HTTP " + r.status);
   return r.json();
 }
@@ -147,12 +38,54 @@ async function handle(path, b) {
   if (path === "/api/inbox") return inbox(b);
   if (path === "/api/save") return storage.save(b);
   if (path === "/api/library") return { assets: await storage.list(b.project) };
+  if (path === "/api/export") return exportVideo(b);
   if (path === "/api/tts") {
     check(env.GOOGLE_TTS_KEY, "ยังไม่ได้ตั้ง GOOGLE_TTS_KEY");
     check(
-      b.text?.trim() && Buffer.byteLength(b.text) <= 4800,
+      typeof b.text === "string" && b.text.trim() && Buffer.byteLength(b.text) <= 4800,
       "ใส่บทพากย์ 1–4800 ไบต์ต่อครั้ง",
     );
+    const headers = { "X-Goog-Api-Key": env.GOOGLE_TTS_KEY.trim() };
+    if (ttsProvider === "gemini") {
+      const language = b.language ?? "th-TH";
+      check(Object.hasOwn(narrationLanguages, language), "เลือกภาษาเสียงพากย์");
+      const style = narrationStyle(b, narrationLanguages[language]);
+      const result = await post(
+        "https://generativelanguage.googleapis.com/v1beta/interactions",
+        {
+          model: geminiTtsModel,
+          input: [
+            {
+              type: "user_input",
+              content: [
+                {
+                  type: "text",
+                  text: b.text,
+                  annotations: [
+                    { type: "speech_metadata", style },
+                  ],
+                },
+              ],
+            },
+          ],
+          response_format: { type: "audio" },
+          generation_config: { speech_config: [{ voice: env.GEMINI_TTS_VOICE || "Kore" }] },
+        },
+        { ...headers, "Api-Revision": "2026-05-20" },
+      );
+      const audio = result.output_audio ?? result.steps
+        ?.filter((step) => step.type === "model_output")
+        .flatMap((step) => step.content || [])
+        .findLast((part) => part.type === "audio");
+      const header = typeof audio?.data === "string"
+        ? Buffer.from(audio.data.slice(0, 16), "base64")
+        : Buffer.alloc(0);
+      check(
+        header.toString("ascii", 0, 4) === "RIFF" && header.toString("ascii", 8, 12) === "WAVE",
+        "Gemini TTS ไม่ได้ส่งไฟล์เสียง WAV",
+      );
+      return { audioContent: audio.data, mimeType: "audio/wav" };
+    }
     return post(
       "https://texttospeech.googleapis.com/v1/text:synthesize",
       {
@@ -163,7 +96,7 @@ async function handle(path, b) {
         },
         audioConfig: { audioEncoding: "MP3" },
       },
-      { "X-Goog-Api-Key": env.GOOGLE_TTS_KEY },
+      headers,
     );
   }
   if (
@@ -201,8 +134,10 @@ http
             openrouter: !!env.OPENROUTER_KEY,
             mcp: env.ENABLE_MCP === "1",
             tts: !!env.GOOGLE_TTS_KEY,
+            ttsProvider,
           });
-        if (!["/", "/app.js"].includes(req.url)) return send({}, 404);
+        const staticFile = { "/": "index.html", "/app.js": "app.js", "/story.js": "story.js" }[req.url];
+        if (!staticFile) return send({}, 404);
         res.setHeader(
           "Content-Type",
           req.url === "/"
@@ -211,10 +146,7 @@ http
         );
         return res.end(
           await readFile(
-            new URL(
-              req.url === "/" ? "dist/index.html" : "dist/app.js",
-              import.meta.url,
-            ),
+            new URL("dist/" + staticFile, import.meta.url),
           ),
         );
       }

@@ -8,7 +8,7 @@
 - server.mjs รับ API บน loopback จัดการคำขอ MCP และ Cloud TTS
 - gateway.mjs ติดต่อ 9Router หรือ OpenRouter ผ่าน OpenAI-compatible API ฝั่งเซิร์ฟเวอร์ เลือกตาม ID ที่ค้นพบจริง
 - storage.mjs รวมการอ่านเขียน JSON และสื่อไว้หลังฟังก์ชัน load, save, upload, list, stream
-- Chrome MCP ใช้หน้า Flow ที่ผู้ใช้เปิดในโปรไฟล์แยก ส่งคำสั่งหลังผู้ใช้เลือกเป้าหมาย ผลลัพธ์ใช้การดาวน์โหลดและนำเข้าไฟล์
+- flow.mjs ใช้ Chrome DevTools MCP กับโปรเจกต์ Google Flow ที่เปิดอยู่ผ่าน Auto Connect หรือพอร์ตของโปรไฟล์แยก รองรับการเลือกแท็บเมื่อเปิดหลายโปรเจกต์ ผลลัพธ์ใช้การดาวน์โหลดและนำเข้าไฟล์
 
 ## API
 
